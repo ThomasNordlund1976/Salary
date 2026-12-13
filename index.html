@@ -2,620 +2,473 @@
 <html lang="sv">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Lönkalkyl</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#0d1117;--bg2:#111820;
-  --surface:#1a2332;--surface2:#1f2a3c;
-  --border:#1e2d42;--border2:#243350;
-  --accent:#3b9eff;--accent2:#1a6fcc;
-  --accent-dim:rgba(59,158,255,0.12);
+  --bg:#0d1117;--bg2:#111820;--surface:#1a2332;--surface2:#1f2a3c;
+  --border:#1e2d42;--border2:#243350;--accent:#3b9eff;--accent2:#1a6fcc;
   --green:#00d97e;--yellow:#f0b429;--red:#ff4560;
   --text:#e2e8f0;--text2:#7a8fa8;--text3:#3d5068;
   --radius:10px;--radius-sm:6px;
 }
 html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',sans-serif}
-.app{max-width:760px;margin:0 auto;padding:2rem 1.5rem}
-.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem}
-.header h1{font-size:18px;font-weight:600;letter-spacing:-0.01em}
-.save-indicator{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3)}
-.save-dot{width:7px;height:7px;border-radius:50%;background:var(--text3);transition:background 0.3s}
-.save-dot.saved{background:var(--green)}
-.tabs{display:flex;gap:4px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:4px;margin-bottom:1.5rem}
-.tab{flex:1;padding:8px 0;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--text2);border-radius:var(--radius-sm);transition:all 0.15s;letter-spacing:0.02em}
-.tab.active{background:var(--surface2);color:var(--accent);border:1px solid var(--border2)}
+.app{max-width:760px;margin:0 auto;padding:0 1rem 3rem}
+.monthbar{position:sticky;top:0;z-index:10;background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:10px 16px;margin:0 -1rem 1rem}
+.monthbar button{background:none;border:none;color:var(--accent);font-size:20px;width:44px;height:36px;cursor:pointer}
+.monthbar .ml{text-align:center}
+.monthbar .mn{font-size:15px;font-weight:600}
+.monthbar .ms{font-size:10px;margin-top:2px}
+.tabs{display:flex;gap:4px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:4px;margin-bottom:1rem}
+.tab{flex:1;padding:8px 0;font-size:13px;font-weight:500;cursor:pointer;border:1px solid transparent;background:transparent;color:var(--text2);border-radius:var(--radius-sm)}
+.tab.active{background:var(--surface2);color:var(--accent);border-color:var(--border2)}
 .pane{display:none}.pane.active{display:block}
-.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem}
-.card-title{font-size:10px;font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:0.12em;margin:0 0 1rem;display:flex;align-items:center;gap:8px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem;margin-bottom:.9rem}
+.card-title{font-size:10px;font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:.12em;margin:0 0 .9rem;display:flex;align-items:center;gap:8px}
 .card-title::after{content:'';flex:1;height:1px;background:var(--border)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.mb{margin-bottom:12px}
-
-/* Base field */
-.field{display:flex;flex-direction:column;gap:4px}
-.field label{font-size:11px;color:var(--text2);letter-spacing:0.03em}
-.field input[type=number]{
-  width:100%;background:var(--surface);border:1px solid var(--border2);
-  border-radius:var(--radius-sm);color:var(--text);font-size:13px;
-  padding:7px 10px;outline:none;transition:border-color 0.15s;-moz-appearance:textfield
-}
-.field input[type=number]::-webkit-inner-spin-button,
-.field input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
-.field input[type=number]:focus{border-color:var(--accent)}
-
-/* Payment type tags — sit BELOW the input inside the field */
-.pay-btns{display:flex;gap:6px;margin-top:5px}
-.pay-btn{
-  display:flex;align-items:center;gap:5px;
-  padding:3px 9px;border-radius:4px;cursor:pointer;
-  border:1px solid var(--border2);background:transparent;
-  font-size:10px;font-weight:500;color:var(--text3);
-  letter-spacing:0.05em;transition:all 0.15s;white-space:nowrap;
-  user-select:none;
-}
-.pay-btn input[type=checkbox]{display:none}
-.pay-btn.aut{border-color:var(--border2);color:var(--text3)}
-.pay-btn.aut.active{background:rgba(0,217,126,0.12);border-color:rgba(0,217,126,0.4);color:var(--green)}
-.pay-btn.efa{border-color:var(--border2);color:var(--text3)}
-.pay-btn.efa.active{background:rgba(240,180,41,0.12);border-color:rgba(240,180,41,0.4);color:var(--yellow)}
-
-.hint{font-size:10px;color:var(--text3);margin-top:2px}
-.metric{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:14px 16px}
-.metric .ml{font-size:10px;color:var(--text2);margin:0 0 6px;text-transform:uppercase;letter-spacing:0.08em}
-.metric .mv{font-size:19px;font-weight:600;color:var(--text);margin:0;letter-spacing:-0.01em}
-.metric .ms{font-size:10px;color:var(--text3);margin:4px 0 0}
-.metric.good .mv{color:var(--green)}
-.metric.warn .mv{color:var(--yellow)}
-.metric.bad .mv{color:var(--red)}
-.divider{height:1px;background:var(--border);margin:1rem 0}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.field{display:flex;flex-direction:column;gap:3px}
+.field label{font-size:11px;color:var(--text2)}
+input[type=text]{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-size:14px;padding:7px 10px;outline:none}
+input[type=text]:focus{border-color:var(--accent)}
+.hint{font-size:10px;color:var(--text3)}
+.metric{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:12px}
+.metric .ml{font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.metric .mv{font-size:16px;font-weight:600;white-space:nowrap}
+.metric .ms{font-size:10px;color:var(--text3);margin-top:3px}
+.good{color:var(--green)}.warn{color:var(--yellow)}.bad{color:var(--red)}
+.divider{height:1px;background:var(--border);margin:.9rem 0}
 .bd{font-size:13px;width:100%;border-collapse:collapse}
-.bd td{padding:6px 0;border-bottom:1px solid var(--border)}
-.bd tr:last-child td{border-bottom:none}
+.bd td{padding:5px 0}
+.bd .amt{text-align:right;font-variant-numeric:tabular-nums}
 .bd .lbl{color:var(--text2)}
-.bd .amt{text-align:right;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
-.bd .tr td{font-weight:600;border-top:1px solid var(--border2);border-bottom:none;padding-top:10px}
+.bd .tr td{font-weight:600;border-top:1px solid var(--border2);padding-top:9px}
 .bd .tx td{color:var(--text3);font-size:12px}
-.bd .sub td{color:var(--text3);font-size:11px}
-.bd .cat td{font-size:10px;color:var(--accent);padding-top:12px;padding-bottom:4px;text-transform:uppercase;letter-spacing:0.1em;border-bottom:none}
-.bar-track{height:5px;background:var(--surface);border-radius:999px;overflow:hidden;margin:10px 0 5px;border:1px solid var(--border)}
-.bar-fill{height:100%;border-radius:999px;transition:width 0.4s,background 0.4s}
-.bar-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--text3)}
-.preset-btn{font-size:11px;padding:5px 12px;cursor:pointer;background:var(--accent-dim);border:1px solid var(--accent2);color:var(--accent);border-radius:var(--radius-sm);margin-bottom:12px;transition:background 0.15s}
-.preset-btn:hover{background:rgba(59,158,255,0.2)}
-.info-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;color:var(--text2)}
+.bd .sub td{color:var(--text3);font-size:11px;padding-left:10px}
+.bd .sub td.amt{padding-left:0}
+.preset-btn{font-size:11px;padding:5px 12px;cursor:pointer;background:rgba(59,158,255,.12);border:1px solid var(--accent2);color:var(--accent);border-radius:var(--radius-sm);margin-bottom:12px}
+.chip{display:inline-flex;gap:6px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:6px 10px;font-size:12px;color:var(--text2);margin:6px 6px 0 0}
 .chip strong{color:var(--accent);font-weight:500}
-.toggle-row{display:flex;align-items:center;gap:8px}
-.toggle-row label{font-size:13px;color:var(--text2);cursor:pointer}
-input[type=checkbox]{accent-color:var(--accent);width:auto}
-
-/* Payment summary chips */
-.pay-summary{display:flex;gap:8px;flex-wrap:wrap;margin-top:1rem}
-.pay-chip{flex:1;min-width:100px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px}
-.pay-chip .pc-label{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 4px}
-.pay-chip .pc-val{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
-.pay-chip.aut .pc-label{color:var(--green)}
-.pay-chip.aut .pc-val{color:var(--green)}
-.pay-chip.efa .pc-label{color:var(--yellow)}
-.pay-chip.efa .pc-val{color:var(--yellow)}
-.pay-chip.mat .pc-label{color:#38bdf8}
-.pay-chip.mat .pc-val{color:#38bdf8}
-
-/* tag pill */
-.tag-pill{display:inline-flex;align-items:center;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:500;letter-spacing:0.05em;margin-left:6px;vertical-align:middle}
-.tag-aut{background:rgba(0,217,126,0.12);color:var(--green);border:1px solid rgba(0,217,126,0.25)}
-.tag-efa{background:rgba(240,180,41,0.12);color:var(--yellow);border:1px solid rgba(240,180,41,0.25)}
-
-/* Collapsible */
-.collapsible-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
-.collapsible-header .chevron{width:16px;height:16px;color:var(--text3);transition:transform 0.2s;flex-shrink:0}
-.collapsible-header.open .chevron{transform:rotate(180deg)}
-.collapsible-body{overflow:hidden;transition:max-height 0.35s ease}
-
-/* Pie */
-.chart-wrap{display:flex;flex-direction:column;align-items:center;padding:1rem 0 0.5rem}
-.chart-canvas-wrap{position:relative;width:220px;height:220px;margin:0 auto}
-.chart-center-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
-.chart-center-label .cv{font-size:16px;font-weight:600;color:var(--text)}
-.chart-center-label .cl{font-size:10px;color:var(--text3);margin-top:2px}
-.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin-top:1.25rem;width:100%}
-.legend-item{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text2)}
-.legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
-.legend-pct{margin-left:auto;font-size:11px;color:var(--text3);font-variant-numeric:tabular-nums}
-
-@media(max-width:480px){
-  .g2{grid-template-columns:1fr}
-  .g3{grid-template-columns:1fr 1fr}
-  .legend{grid-template-columns:1fr}
-  .pay-summary{flex-direction:column}
-}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.toggle input{accent-color:var(--accent);width:18px;height:18px}
+.bar-track{height:6px;background:var(--surface);border-radius:999px;overflow:hidden;margin:10px 0 5px;border:1px solid var(--border)}
+.bar-fill{height:100%;border-radius:999px;transition:width .3s}
+.small{font-size:10px;color:var(--text3)}
+.paychips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.paychip{border:1px solid;border-radius:8px;padding:8px 10px}
+.paychip .pl{font-size:9px;font-weight:500;letter-spacing:.05em}
+.paychip .pv{font-size:13px;font-weight:600;margin-top:3px}
+.entry{display:flex;align-items:flex-end;gap:8px;margin-bottom:8px}
+.entry .f{flex:1;min-width:0}
+.entry .f label{font-size:11px;color:var(--text2);display:block;margin-bottom:2px}
+.pays{display:flex;flex-direction:column;gap:4px}
+.pay{font-size:9px;font-weight:500;padding:3px 7px;border-radius:4px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer}
+.pay.aut.on{background:rgba(0,217,126,.12);border-color:rgba(0,217,126,.4);color:var(--green)}
+.pay.efa.on{background:rgba(240,180,41,.12);border-color:rgba(240,180,41,.4);color:var(--yellow)}
+.del{background:none;border:none;color:var(--text3);font-size:22px;cursor:pointer;width:30px;height:32px}
+.addbtn{background:none;border:none;color:var(--accent);opacity:.75;font-size:12px;cursor:pointer;padding:4px 0}
+.addrow{display:flex;gap:8px;align-items:center}
+.addrow button{background:none;border:none;font-size:24px;cursor:pointer}
+.sumrow{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border2);padding-top:10px;margin-top:6px}
+.sumrow .sl{font-size:12px;font-weight:600}
+.sumrow .sv{text-align:right;font-size:13px;font-weight:600}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin-top:1rem}
+.li{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text2)}
+.li i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.li span:last-child{margin-left:auto;color:var(--text3)}
+.donut{position:relative;width:200px;height:200px;margin:0 auto}
+.donut .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.donut .cv{font-size:13px;font-weight:600}.donut .cl{font-size:9px;color:var(--text3)}
+.badge{font-size:9px;font-weight:500;padding:2px 6px;border-radius:999px;margin-left:6px}
+.mrow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.mrow:last-child{border-bottom:none}
+.lg{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:10px;color:var(--text2)}
+.lg i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+svg text{fill:var(--text3);font-size:9px}
+.note{font-size:11px;color:var(--text3);text-align:center;margin-top:1rem}
+@media(max-width:480px){.g2{grid-template-columns:1fr}.legend{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="app">
 
-<div class="header">
-  <h1>Lönkalkyl</h1>
-  <div class="save-indicator">
-    <div class="save-dot" id="save_dot"></div>
-    <span id="save_status">Laddar...</span>
-  </div>
+<div class="monthbar">
+  <button id="prev" aria-label="Föregående månad">‹</button>
+  <div class="ml"><div class="mn" id="mn"></div><div class="ms" id="ms"></div></div>
+  <button id="next" aria-label="Nästa månad">›</button>
 </div>
 
 <div class="tabs">
-  <button class="tab active" onclick="showTab('lon')">Lönekalkyl</button>
-  <button class="tab" onclick="showTab('budget')">Budgetöversikt</button>
+  <button class="tab active" data-tab="lon">Lön</button>
+  <button class="tab" data-tab="budget">Budget</button>
+  <button class="tab" data-tab="hist">Historik</button>
 </div>
 
-<!-- ═══ LÖNEFLIK ═══ -->
+<!-- ═══ LÖN ═══ -->
 <div id="pane-lon" class="pane active">
-  <div class="card">
-    <p class="card-title">Grundlön</p>
-    <div class="g3">
-      <div class="field"><label>Månadslön (kr)</label><input type="number" id="grundlon" value="52000" min="0" step="100"></div>
-      <div class="field"><label>Bonus (% av årsgrundlön)</label><input type="number" id="bonus_pct" value="0" min="0" step="0.5"><p class="hint">Beskattas som ackumulerad inkomst</p></div>
-      <div class="field"><label>Semesterdagar uttagna</label><input type="number" id="semester_dagar" value="0" min="0" step="1"><p class="hint">0,8% × grundlön × dagar</p></div>
-    </div>
-  </div>
-  <div class="card">
-    <p class="card-title">Rikskort förmån</p>
-    <div class="toggle-row" style="margin-bottom:10px"><input type="checkbox" id="rikskort" checked><label for="rikskort">Aktiv denna månad</label></div>
-    <div class="info-chips">
-      <span class="chip">Löneavdrag <strong>−958 kr</strong></span>
-      <span class="chip">Förmånsvärde (beskattas) <strong>+1 142 kr</strong></span>
-    </div>
-  </div>
-  <div class="card">
-    <p class="card-title">Beredskap</p>
-    <button class="preset-btn" onclick="setPreset()">Normal beredskapsvecka — 67h vardag + 61h helg</button>
+  <div class="card"><p class="card-title">Grundlön</p>
     <div class="g2">
-      <div class="field"><label>Vardag (timmar)</label><input type="number" id="b_vardag" value="0" min="0" step="0.5"><p class="hint">Divisor 1400</p></div>
-      <div class="field"><label>Helg (timmar)</label><input type="number" id="b_helg" value="0" min="0" step="0.5"><p class="hint">Divisor 700</p></div>
-    </div>
-    <div class="g2" style="margin-top:10px">
-      <div class="field"><label>Storhelgsberedskap (timmar)</label><input type="number" id="b_storhelg" value="0" min="0" step="0.5"><p class="hint">Divisor 350</p></div>
+      <div class="field"><label>Månadslön (kr)</label><input type="text" inputmode="decimal" data-k="grundlon"></div>
+      <div class="field"><label>Bonus (% av årsgrundlön)</label><input type="text" inputmode="decimal" data-k="bonusPct"><p class="hint">Beskattas ackumulerat</p></div>
+      <div class="field"><label>Semesterdagar uttagna</label><input type="text" inputmode="decimal" data-k="semesterDagar"><p class="hint">0,8 % × grundlön × dagar</p></div>
     </div>
   </div>
-  <div class="card">
-    <p class="card-title">Övertid</p>
-    <div class="g2 mb">
-      <div class="field"><label>Vardag</label><input type="number" id="ot_vardag" value="0" min="0" step="0.5"><p class="hint">Divisor 95</p></div>
-      <div class="field"><label>Vardag kväll (efter 18)</label><input type="number" id="ot_kvall" value="0" min="0" step="0.5"><p class="hint">Divisor 85</p></div>
-    </div>
+  <div class="card"><p class="card-title">Rikskort förmån</p>
+    <label class="toggle"><input type="checkbox" id="rikskort"> Aktiv denna månad</label>
+    <span class="chip">Löneavdrag <strong>−958 kr</strong></span><span class="chip">Förmånsvärde <strong>+1 142 kr</strong></span>
+  </div>
+  <div class="card"><p class="card-title">Beredskap</p>
+    <button class="preset-btn" id="preset">Normal beredskapsvecka — 67h vardag + 61h helg</button>
     <div class="g2">
-      <div class="field"><label>Helg</label><input type="number" id="ot_helg" value="0" min="0" step="0.5"><p class="hint">Divisor 70</p></div>
-      <div class="field"><label>Storhelg / röd dag</label><input type="number" id="ot_storhelg" value="0" min="0" step="0.5"><p class="hint">Divisor 48</p></div>
+      <div class="field"><label>Vardag (tim)</label><input type="text" inputmode="decimal" data-k="beredskapVardag"><p class="hint">÷ 1400</p></div>
+      <div class="field"><label>Helg (tim)</label><input type="text" inputmode="decimal" data-k="beredskapHelg"><p class="hint">÷ 700</p></div>
+      <div class="field"><label>Storhelg (tim)</label><input type="text" inputmode="decimal" data-k="beredskapStorhelg"><p class="hint">÷ 350</p></div>
     </div>
   </div>
-  <div class="card">
-    <p class="card-title">Resultat</p>
-    <div class="g3" style="margin-bottom:1rem">
-      <div class="metric"><p class="ml">Brutto utbetalt</p><p class="mv" id="res_brutto">—</p><p class="ms">inkl. bonus</p></div>
-      <div class="metric"><p class="ml">Total skatt</p><p class="mv" id="res_skatt">—</p><p class="ms" id="res_skattsats">—</p></div>
-      <div class="metric"><p class="ml">Nettolön</p><p class="mv" id="res_netto">—</p><p class="ms">att ta hem</p></div>
+  <div class="card"><p class="card-title">Övertid</p>
+    <div class="g2">
+      <div class="field"><label>Vardag</label><input type="text" inputmode="decimal" data-k="overtidVardag"><p class="hint">÷ 95</p></div>
+      <div class="field"><label>Vardag kväll</label><input type="text" inputmode="decimal" data-k="overtidKvall"><p class="hint">÷ 85</p></div>
+      <div class="field"><label>Helg</label><input type="text" inputmode="decimal" data-k="overtidHelg"><p class="hint">÷ 70</p></div>
+      <div class="field"><label>Storhelg / röd dag</label><input type="text" inputmode="decimal" data-k="overtidStorhelg"><p class="hint">÷ 48</p></div>
     </div>
-    <div class="divider"></div>
-    <table class="bd">
-      <tr><td class="lbl">Grundlön</td><td class="amt" id="b_grundlon">—</td></tr>
-      <tr><td class="lbl">Beredskap vardag</td><td class="amt" id="b_bv">—</td></tr>
-      <tr><td class="lbl">Beredskap helg</td><td class="amt" id="b_bh">—</td></tr>
-      <tr><td class="lbl">Beredskap storhelg</td><td class="amt" id="b_bsh">—</td></tr>
-      <tr><td class="lbl">Övertid vardag</td><td class="amt" id="b_otv">—</td></tr>
-      <tr><td class="lbl">Övertid kväll</td><td class="amt" id="b_otk">—</td></tr>
-      <tr><td class="lbl">Övertid helg</td><td class="amt" id="b_oth">—</td></tr>
-      <tr><td class="lbl">Övertid storhelg</td><td class="amt" id="b_ots">—</td></tr>
-      <tr id="sem_row" style="display:none"><td class="lbl">Semesterersättning</td><td class="amt" id="b_sem">—</td></tr>
-      <tr class="tr"><td class="lbl">Månadsbrutto (ex. bonus)</td><td class="amt" id="b_manad_brutto">—</td></tr>
-      <tr class="sub" id="rk_forman_row"><td class="lbl" style="padding-left:12px">+ rikskort förmånsvärde</td><td class="amt" id="b_rk_forman">—</td></tr>
-      <tr class="tx"><td class="lbl">Kommunalskatt 32,39 %</td><td class="amt" id="b_kommunskatt">—</td></tr>
-      <tr class="tx"><td class="lbl" id="b_statlbl">Statlig skatt</td><td class="amt" id="b_statskatt">—</td></tr>
-      <tr class="tx"><td class="lbl">Jobbskatteavdrag</td><td class="amt" id="b_jsa">—</td></tr>
-      <tr id="bb1" style="display:none"><td class="lbl" style="padding-top:12px;border-top:1px solid var(--border)">Bonus (engångsbelopp)</td><td class="amt" id="b_bonus_belopp" style="padding-top:12px;border-top:1px solid var(--border)">—</td></tr>
-      <tr id="bb2" class="tx" style="display:none"><td class="lbl">Skatt på bonus (ackumulerad)</td><td class="amt" id="b_bonus_skatt">—</td></tr>
-      <tr id="bb3" class="sub" style="display:none"><td class="lbl" style="padding-left:12px">Marginalskattesats på bonus</td><td class="amt" id="b_bonus_rate">—</td></tr>
-      <tr id="rk_avdrag_row" class="tx"><td class="lbl">Rikskort nettolöneavdrag</td><td class="amt" id="b_rk_avdrag">—</td></tr>
-      <tr class="tr"><td class="lbl">Netto att ta hem</td><td class="amt" id="b_netto_lon" style="color:var(--green)">—</td></tr>
-    </table>
   </div>
+  <div class="card"><p class="card-title">Resultat</p><div id="lon_res"></div></div>
 </div>
 
-<!-- ═══ BUDGETFLIK ═══ -->
+<!-- ═══ BUDGET ═══ -->
 <div id="pane-budget" class="pane">
-
-  <div class="card">
-    <p class="card-title">Månadsöversikt</p>
-    <div class="g3" style="margin-bottom:1rem">
-      <div class="metric"><p class="ml">Nettolön</p><p class="mv" id="bud_netto_in">—</p><p class="ms">från lönekalkyl</p></div>
-      <div class="metric"><p class="ml">Utgifter (ex. mat)</p><p class="mv" id="bud_utgifter">—</p><p class="ms" id="bud_utgifter_sub">—</p></div>
-      <div class="metric" id="bud_kvar_card"><p class="ml">Kvar att disponera</p><p class="mv" id="bud_kvar">—</p><p class="ms" id="bud_kvar_pct">—</p></div>
-    </div>
-    <div class="bar-track"><div class="bar-fill" id="bud_bar" style="width:0%"></div></div>
-    <div class="bar-labels"><span>0 kr</span><span id="bud_bar_label">—</span></div>
-    <div class="divider"></div>
-    <div class="g2" style="gap:10px">
-      <div class="metric"><p class="ml">Utgifter + mat</p><p class="mv" id="bud_tot_inkl_mat">—</p><p class="ms">alla poster</p></div>
-      <div class="metric" id="bud_kvar_mat_card"><p class="ml">Att disponera efter mat</p><p class="mv" id="bud_kvar_mat">—</p><p class="ms" id="bud_kvar_mat_pct">—</p></div>
-    </div>
-    <div class="pay-summary">
-      <div class="pay-chip aut"><p class="pc-label">Autogiro</p><p class="pc-val" id="sum_aut">—</p></div>
-      <div class="pay-chip efa"><p class="pc-label">E-faktura</p><p class="pc-val" id="sum_efa">—</p></div>
-      <div class="pay-chip unk"><p class="pc-label">Ej kategoriserat</p><p class="pc-val" id="sum_unk">—</p></div>
-      <div class="pay-chip mat"><p class="pc-label">Mat</p><p class="pc-val" id="sum_mat">—</p></div>
-    </div>
-  </div>
-
-  <div id="budget_cards"></div>
-
-  <!-- Specifikation -->
-  <div class="card">
-    <div class="collapsible-header" id="spec_toggle" onclick="toggleSpec()">
-      <p class="card-title" style="margin:0;flex:1">Specifikation</p>
-      <svg class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
-    </div>
-    <div class="collapsible-body" id="spec_body" style="max-height:0">
-      <div style="padding-top:1rem"><table class="bd" id="spec_table"></table></div>
-    </div>
-  </div>
-
-  <!-- Diagram -->
-  <div class="card">
-    <p class="card-title">Utgifter per kategori</p>
-    <div class="chart-wrap">
-      <div class="chart-canvas-wrap">
-        <canvas id="pie_canvas" width="220" height="220"></canvas>
-        <div class="chart-center-label"><div class="cv" id="pie_total">—</div><div class="cl">totalt/mån</div></div>
-      </div>
-      <div class="legend" id="pie_legend"></div>
-    </div>
-  </div>
-
+  <div class="card"><p class="card-title">Månadsöversikt</p><div id="bud_over"></div></div>
+  <div id="bud_cats"></div>
+  <div class="card"><p class="card-title">Fördelning</p><div id="bud_pie"></div></div>
 </div>
+
+<!-- ═══ HISTORIK ═══ -->
+<div id="pane-hist" class="pane"><div id="hist_body"></div></div>
+
+<p class="note" id="savenote">Sparas lokalt i webbläsaren (localStorage)</p>
 </div>
 
 <script>
-// 2026 tax parameters
-const KOMMUNAL=0.3239,STATLIG=0.20,BPT=625800,RKA=958,RKF=1142;
-const PBB=58800; // prisbasbelopp 2026
-const GRUNDAVDRAG_MIN=15600; // grundavdrag minimum 2026 (höginkomst)
+// ─── Skatteparametrar 2026 ───
+const KOMM=0.3239,STAT=0.20,BPT=625800,PBB=58800,GMIN=15600,RKA=958,RKF=1142;
+function grundavdrag(a){const p=PBB;
+  if(a<=0.99*p)return 0.423*a;
+  if(a<=2.72*p)return 0.423*0.99*p+0.20*(a-0.99*p);
+  if(a<=3.11*p)return 0.423*0.99*p+0.20*(2.72-0.99)*p;
+  if(a<=7.88*p)return 0.423*0.99*p+0.20*(2.72-0.99)*p-0.02*(a-3.11*p);
+  return GMIN}
+function jsa(a){const p=PBB,c=2.297,po=0.03;
+  if(a<=0.91*p)return 0;
+  if(a<=3.24*p)return (a-0.91*p)*KOMM;
+  if(a<=8.08*p)return c*p*KOMM;
+  if(a<=13.54*p)return (c*p-(a-8.08*p)*po)*KOMM;
+  return Math.max(0,(c*p-5.46*p*po)*KOMM)}
+function arsskatt(a){return (a-grundavdrag(a))*KOMM+(a>BPT?(a-BPT)*STAT:0)-jsa(a)}
 
-const fmt=n=>Math.round(n).toLocaleString('sv-SE')+' kr';
-const gv=id=>{const el=document.getElementById(id);return el?parseFloat(el.value)||0:0};
-
-function grundavdrag(ars){
-  // Grundavdrag 2026 — minskar vid hög inkomst, minimum 15600
-  if(ars<=0.99*PBB) return 0.423*ars;
-  else if(ars<=2.72*PBB) return 0.423*0.99*PBB+0.20*(ars-0.99*PBB);
-  else if(ars<=3.11*PBB) return 0.423*0.99*PBB+0.20*(2.72-0.99)*PBB;
-  else if(ars<=7.88*PBB) return 0.423*0.99*PBB+0.20*(2.72-0.99)*PBB-0.02*(ars-3.11*PBB);
-  else return GRUNDAVDRAG_MIN;
-}
-
-function jsa(ars){
-  // JSA 2026 — koefficient 2.297 (uppdaterad från 2.12 i tidigare år)
-  const p=PBB,c=2.297,po=0.03;
-  if(ars<=0.91*p) return 0;
-  else if(ars<=3.24*p) return (ars-0.91*p)*KOMMUNAL;
-  else if(ars<=8.08*p) return c*p*KOMMUNAL;
-  else if(ars<=13.54*p) return (c*p-(ars-8.08*p)*po)*KOMMUNAL;
-  else return Math.max(0,(c*p-5.46*p*po)*KOMMUNAL);
-}
-
-function arsskatt(ars){
-  const gda=grundavdrag(ars);
-  const statlig=ars>BPT?(ars-BPT)*STATLIG:0;
-  return (ars-gda)*KOMMUNAL+statlig-jsa(ars);
-}
-
+// ─── Kategorier & standardposter ───
 const CATS=[
-  {id:'boende', label:'Boende — Lundbergs',color:'#3b9eff',items:[
-    {k:'hyra',l:'Lägenhet',def:12500},{k:'garage',l:'Garage',def:650},
-    {k:'mcplats',l:'MC-plats',def:330},{k:'boende_ovr',l:'Övrigt boende',def:0}]},
-  {id:'forsakr',label:'Försäkringar',color:'#a78bfa',items:[
-    {k:'trygghansa',l:'Trygg Hansa',def:2500},{k:'if',l:'If Skadeförsäkring',def:185},
-    {k:'folksam1',l:'Folksam försäkring',def:2500},{k:'folksam2',l:'Folksam pensionspar',def:500},
-    {k:'svedea',l:'Svedea',def:500},{k:'forsakring_ovr',l:'Övrigt försäkringar',def:0}]},
-  {id:'eim',label:'El, internet & mobil',color:'#34d399',items:[
-    {k:'eon',l:'E.ON',def:1200},{k:'bahnhof',l:'Bahnhof',def:550},
-    {k:'verbal',l:'Verbal (mobil)',def:700},{k:'eim_ovr',l:'Övrigt el/internet/mobil',def:0}]},
-  {id:'lan',label:'Lån & kredit',color:'#fb923c',items:[
-    {k:'santander',l:'Santander',def:2900},{k:'klarna',l:'Klarna',def:0},
-    {k:'ica',l:'ICA lån',def:2900},{k:'lan_ovr',l:'Övrigt lån/kredit',def:0}]},
-  {id:'halsa',label:'Kropp & hälsa',color:'#f472b6',items:[
-    {k:'gym',l:'Gym',def:450},{k:'synsam',l:'Synsam / PayEx',def:200},
-    {k:'tandlakare',l:'Tandläkare',def:0},{k:'apotek',l:'Apotek',def:0},
-    {k:'massage',l:'Massage / Naprapat',def:0},{k:'trkl',l:'Träningskläder',def:0},
-    {k:'halsa_ovr',l:'Övrigt kropp/hälsa',def:0}]},
-  {id:'fasta',label:'Fasta kostnader',color:'#facc15',items:[
-    {k:'unionen',l:'Unionen (a-kassa)',def:285},{k:'transport',l:'Transportstyrelsen',def:20},
-    {k:'jasmine',l:'Jasmine',def:650},{k:'manadspeng',l:'Månadspeng',def:200},
-    {k:'staende1',l:'Stående överföring 1',def:200},{k:'staende2',l:'Stående överföring 2',def:200},
-    {k:'fasta_ovr',l:'Övrigt fasta kostnader',def:0}]},
-  {id:'sparande',label:'Sparande & övrigt',color:'#00d97e',items:[
-    {k:'sparande',l:'Sparande',def:3000},{k:'ovrigt',l:'Övrigt',def:0}]},
-  {id:'mat',label:'Mat',color:'#38bdf8',noPay:true,items:[
-    {k:'matvaror',l:'Matvaror',def:4000},{k:'restaurang',l:'Restaurang',def:1000}]},
+  {id:'boende',label:'Boende',color:'#3b9eff'},
+  {id:'forsakr',label:'Försäkringar',color:'#a78bfa'},
+  {id:'eim',label:'El, internet & mobil',color:'#34d399'},
+  {id:'lan',label:'Lån & kredit',color:'#fb923c'},
+  {id:'halsa',label:'Kropp & hälsa',color:'#f472b6'},
+  {id:'fasta',label:'Fasta kostnader',color:'#facc15'},
+  {id:'sparande',label:'Sparande & övrigt',color:'#00d97e'},
+  {id:'mat',label:'Mat',color:'#38bdf8',noPay:true}
 ];
-const ALL_ITEMS=CATS.flatMap(c=>c.items);
-const ALL_KEYS=ALL_ITEMS.map(i=>i.k);
-const payType={};ALL_KEYS.forEach(k=>payType[k]='');
+const DEFAULTS=[
+  ['boende','Lägenhet',12500],['boende','Garage',650],['boende','MC-plats',330],
+  ['forsakr','Trygg Hansa',2500],['forsakr','If Skadeförsäkring',185],['forsakr','Folksam försäkring',2500],['forsakr','Folksam pensionspar',500],['forsakr','Svedea',500],
+  ['eim','E.ON',1200],['eim','Bahnhof',550],['eim','Verbal (mobil)',700],
+  ['lan','Santander',2900],['lan','ICA lån',2900],
+  ['halsa','Gym',450],['halsa','Synsam / PayEx',200],
+  ['fasta','Unionen (a-kassa)',285],['fasta','Transportstyrelsen',20],['fasta','Jasmine',650],['fasta','Månadspeng',200],['fasta','Stående öv. 1',200],['fasta','Stående öv. 2',200],
+  ['sparande','Sparande',3000],
+  ['mat','Matvaror',4000],['mat','Restaurang',1000]
+];
+const MONTHS=['Januari','Februari','Mars','April','Maj','Juni','Juli','Augusti','September','Oktober','November','December'];
+const SHORT=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
 
-// ── Build budget cards ──────────────────────────────────────────────
-function buildBudgetCards(){
-  const container=document.getElementById('budget_cards');
-  CATS.forEach(cat=>{
-    const card=document.createElement('div');card.className='card';
-    const title=document.createElement('p');title.className='card-title';title.textContent=cat.label;
-    card.appendChild(title);
-    const grid=document.createElement('div');grid.className='g2';
-    cat.items.forEach(item=>{
-      const field=makeField(item,cat.noPay);
-      grid.appendChild(field);
-    });
-    card.appendChild(grid);
-    container.appendChild(card);
-  });
+// ─── Hjälpare ───
+const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+const fmt=n=>Math.round(n).toLocaleString('sv-SE')+' kr';
+const pct=(v,t)=>t>0?(v/t*100).toFixed(1)+' %':'0 %';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const mid=(y,m)=>y+'-'+pad(m);
+const parseId=id=>{const p=id.split('-').map(Number);return [p[0],p[1]]};
+const mIdx=id=>{const [y,m]=parseId(id);return y*12+m};
+const numIn=v=>v===0?'':String(v).replace('.',',');
+const parseNum=s=>{const v=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isNaN(v)?0:v};
+const sum=(arr,f)=>arr.reduce((s,x)=>s+f(x),0);
+
+// ─── State ───
+const KEY='lonkalkyl_web_v2';
+let S={months:{},sel:'',tab:'lon',addingIn:null};
+
+function makeDefault(id){
+  const [y,m]=parseId(id);
+  return {year:y,month:m,id,grundlon:52000,bonusPct:0,semesterDagar:0,rikskortActive:true,
+    beredskapVardag:0,beredskapHelg:0,beredskapStorhelg:0,
+    overtidVardag:0,overtidKvall:0,overtidHelg:0,overtidStorhelg:0,
+    entries:DEFAULTS.map(([c,l,a])=>({id:uid(),categoryId:c,label:l,amount:a,paymentType:''}))};
+}
+// Ny månad ärver lön/rikskort/poster från månaden man bläddrar FRÅN.
+function ensure(id){
+  if(S.months[id])return;
+  const from=S.months[S.sel]||Object.values(S.months).sort((a,b)=>Math.abs(mIdx(a.id)-mIdx(id))-Math.abs(mIdx(b.id)-mIdx(id)))[0];
+  const r=makeDefault(id);
+  if(from){r.grundlon=from.grundlon;r.rikskortActive=from.rikskortActive;
+    r.entries=from.entries.map(e=>({...e,id:uid()}));}
+  S.months[id]=r;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({months:S.months,sel:S.sel}))}catch(e){}}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(d&&d.months){S.months=d.months;S.sel=d.sel||''}}catch(e){}
+  const now=new Date();const cur=mid(now.getFullYear(),now.getMonth()+1);
+  if(!S.sel||!S.months[S.sel])S.sel=cur;
+  if(!S.months[S.sel])S.months[S.sel]=makeDefault(S.sel);
+}
+const cur=()=>S.months[S.sel];
+function status(r){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1;
+  if(r.year<y||(r.year===y&&r.month<m))return {t:'Faktisk',c:'var(--green)'};
+  if(r.year===y&&r.month===m)return {t:'Aktuell månad',c:'var(--accent)'};
+  return {t:'Planerad',c:'var(--yellow)'};
+}
+const monthLabel=r=>MONTHS[r.month-1]+' '+r.year;
+const shortLabel=r=>SHORT[r.month-1]+' '+String(r.year).slice(2);
+
+// ─── Beräkning ───
+function calc(r){
+  const g=r.grundlon;
+  const bv=g/1400*r.beredskapVardag,bh=g/700*r.beredskapHelg,bs=g/350*r.beredskapStorhelg;
+  const ov=g/95*r.overtidVardag,ok=g/85*r.overtidKvall,oh=g/70*r.overtidHelg,os=g/48*r.overtidStorhelg;
+  const sem=g*0.008*r.semesterDagar;
+  const rkA=r.rikskortActive?RKA:0,rkF=r.rikskortActive?RKF:0;
+  const mb=g+bv+bh+bs+ov+ok+oh+os+sem,ars=(mb+rkF)*12;
+  const komm=ars*KOMM/12,stat=ars>BPT?(ars-BPT)*STAT/12:0,jsaM=jsa(ars)/12,skM=arsskatt(ars)/12;
+  const bonus=g*12*r.bonusPct/100;
+  const skB=bonus>0?arsskatt(ars+bonus)-arsskatt(ars):0;
+  const brutto=mb+bonus,skatt=skM+skB,netto=brutto-skatt-rkA;
+  const bas=mb+rkF+bonus,eff=bas>0?skatt/bas*100:0;
+  const nonMat=r.entries.filter(e=>e.categoryId!=='mat'),mat=r.entries.filter(e=>e.categoryId==='mat');
+  const exMat=sum(nonMat,e=>e.amount),matT=sum(mat,e=>e.amount),inkl=exMat+matT;
+  return {g,bv,bh,bs,ov,ok,oh,os,sem,rkA,rkF,mb,komm,stat,jsaM,bonus,skB,
+    bonusRate:bonus>0?skB/bonus*100:0,brutto,skatt,netto,eff,exMat,matT,inkl,
+    kvar:netto-exMat,kvarMat:netto-inkl,
+    aut:sum(nonMat.filter(e=>e.paymentType==='aut'),e=>e.amount),
+    efa:sum(nonMat.filter(e=>e.paymentType==='efa'),e=>e.amount),
+    unk:sum(nonMat.filter(e=>!e.paymentType),e=>e.amount)};
 }
 
-function makeField(item,noPay){
-  const wrap=document.createElement('div');wrap.className='field';
-  const lbl=document.createElement('label');lbl.textContent=item.l;lbl.htmlFor='e_'+item.k;
-  const inp=document.createElement('input');
-  inp.type='number';inp.id='e_'+item.k;inp.value=item.def;inp.min=0;inp.step=1;
-  inp.addEventListener('input',()=>{calcLon();saveState()});
-  wrap.appendChild(lbl);wrap.appendChild(inp);
-  if(!noPay){
-    const btns=document.createElement('div');btns.className='pay-btns';
-    ['aut','efa'].forEach(type=>{
-      const btn=document.createElement('button');
-      btn.type='button';
-      btn.className='pay-btn '+type;
-      btn.id='pbtn_'+item.k+'_'+type;
-      btn.textContent=type==='aut'?'Aut':'Efakt';
-      btn.addEventListener('click',()=>onPayClick(item.k,type));
-      btns.appendChild(btn);
-    });
-    wrap.appendChild(btns);
+// ─── Rendering: header ───
+function renderHeader(){
+  const r=cur(),s=status(r);
+  $('mn').textContent=monthLabel(r);$('ms').textContent=s.t;$('ms').style.color=s.c;
+}
+
+// ─── Lön ───
+function fillSalaryInputs(){
+  const r=cur();
+  document.querySelectorAll('#pane-lon input[data-k]').forEach(el=>{
+    if(document.activeElement!==el)el.value=numIn(r[el.dataset.k]);
+  });
+  $('rikskort').checked=r.rikskortActive;
+}
+const row=(l,a,cls='',lc='')=>`<tr class="${cls}"><td class="lbl">${l}</td><td class="amt" ${lc}>${a}</td></tr>`;
+function updateSalary(){
+  const r=cur(),c=calc(r);
+  let h=`<div class="g3" style="margin-bottom:1rem">
+    <div class="metric"><div class="ml">Brutto</div><div class="mv">${fmt(c.brutto)}</div><div class="ms">inkl. bonus</div></div>
+    <div class="metric"><div class="ml">Skatt</div><div class="mv">${fmt(c.skatt)}</div><div class="ms">${c.eff.toFixed(1)} % eff.</div></div>
+    <div class="metric"><div class="ml">Netto</div><div class="mv good">${fmt(c.netto)}</div><div class="ms">att ta hem</div></div></div>
+    <div class="divider"></div><table class="bd">`;
+  h+=row('Grundlön',fmt(c.g));
+  if(c.bv>0)h+=row('Beredskap vardag',fmt(c.bv));
+  if(c.bh>0)h+=row('Beredskap helg',fmt(c.bh));
+  if(c.bs>0)h+=row('Beredskap storhelg',fmt(c.bs));
+  if(c.ov>0)h+=row('Övertid vardag',fmt(c.ov));
+  if(c.ok>0)h+=row('Övertid kväll',fmt(c.ok));
+  if(c.oh>0)h+=row('Övertid helg',fmt(c.oh));
+  if(c.os>0)h+=row('Övertid storhelg',fmt(c.os));
+  if(c.sem>0)h+=row('Semesterersättning',fmt(c.sem));
+  h+=row('Månadsbrutto (ex. bonus)',fmt(c.mb),'tr');
+  if(r.rikskortActive)h+=row('+ rikskort förmånsvärde','+'+fmt(c.rkF),'sub');
+  h+=row('Kommunalskatt 32,39 %','−'+fmt(c.komm),'tx');
+  h+=row(c.stat>0?'Statlig skatt 20 %':'Statlig skatt (under brytpunkt)',c.stat>0?'−'+fmt(c.stat):'—','tx');
+  h+=row('Jobbskatteavdrag','+'+fmt(c.jsaM),'tx');
+  if(c.bonus>0){
+    h+=row('Bonus (engångsbelopp)',fmt(c.bonus),'tr');
+    h+=row('Skatt på bonus (ackumulerad)','−'+fmt(c.skB),'tx');
+    h+=row('Marginalskatt på bonus',c.bonusRate.toFixed(1)+' %','sub');
   }
-  return wrap;
+  if(r.rikskortActive)h+=row('Rikskort nettolöneavdrag','−'+fmt(c.rkA),'tx');
+  h+=row('Netto att ta hem',`<span class="good">${fmt(c.netto)}</span>`,'tr');
+  $('lon_res').innerHTML=h+'</table>';
 }
 
-function onPayClick(key,type){
-  const other=type==='aut'?'efa':'aut';
-  if(payType[key]===type){
-    // deselect
-    payType[key]='';
-    document.getElementById('pbtn_'+key+'_'+type).className='pay-btn '+type;
-  } else {
-    payType[key]=type;
-    document.getElementById('pbtn_'+key+'_'+type).className='pay-btn '+type+' active';
-    document.getElementById('pbtn_'+key+'_'+other).className='pay-btn '+other;
-  }
-  saveState();calcBudget();
+// ─── Budget ───
+function entryHtml(e,cat){
+  return `<div class="entry"><div class="f"><label>${esc(e.label)}</label>
+    <input type="text" inputmode="decimal" data-eid="${e.id}" value="${numIn(e.amount)}" placeholder="0"></div>
+    ${cat.noPay?'':`<div class="pays">
+      <button class="pay aut ${e.paymentType==='aut'?'on':''}" data-act="aut" data-id="${e.id}">Aut</button>
+      <button class="pay efa ${e.paymentType==='efa'?'on':''}" data-act="efa" data-id="${e.id}">Efakt</button></div>`}
+    <button class="del" data-act="del" data-id="${e.id}" aria-label="Ta bort">⊖</button></div>`;
 }
-
-// ── Spec table ──────────────────────────────────────────────────────
-function buildSpecTable(vals,netto,totExMat,totInklMat,kvar,kvarEfterMat){
-  const tbl=document.getElementById('spec_table');tbl.innerHTML='';
-  const addRow=(cls,lblHtml,amtHtml)=>{
-    const tr=document.createElement('tr');if(cls)tr.className=cls;
-    const td1=document.createElement('td');td1.className='lbl';td1.innerHTML=lblHtml;
-    const td2=document.createElement('td');td2.className='amt';td2.innerHTML=amtHtml;
-    tr.appendChild(td1);tr.appendChild(td2);tbl.appendChild(tr);
-  };
-  addRow('','Nettolön','<span style="color:var(--green)">'+fmt(netto)+'</span>');
+function renderCats(){
+  const r=cur();let h='';
   CATS.forEach(cat=>{
-    addRow('cat',cat.label,'');
-    cat.items.forEach(item=>{
-      const v=vals[item.k]||0;
-      const pt=payType[item.k];
-      const pill=pt==='aut'?'<span class="tag-pill tag-aut">Aut</span>':pt==='efa'?'<span class="tag-pill tag-efa">Efakt</span>':'';
-      addRow('','<span style="padding-left:10px">'+item.l+'</span>'+pill, v>0?'−'+fmt(v):'—');
-    });
+    const es=r.entries.filter(e=>e.categoryId===cat.id);
+    h+=`<div class="card"><p class="card-title">${cat.label}</p>${es.map(e=>entryHtml(e,cat)).join('')}`;
+    if(S.addingIn===cat.id){
+      h+=`<div class="addrow"><input type="text" id="newlabel" placeholder="Beskrivning" data-cat="${cat.id}">
+        <button data-act="addok" data-cat="${cat.id}" style="color:var(--green)">✓</button>
+        <button data-act="addno" style="color:var(--text3)">✕</button></div>`;
+    }else h+=`<button class="addbtn" data-act="add" data-cat="${cat.id}">⊕ Lägg till post</button>`;
+    h+=`<div class="sumrow"><span class="sl">Summa ${cat.label.toLowerCase()}</span>
+      <span class="sv"><span id="sum_${cat.id}" style="color:${cat.color}"></span><div class="small" id="sump_${cat.id}"></div></span></div></div>`;
   });
-  // divider
-  const dtr=document.createElement('tr');const dtd=document.createElement('td');dtd.colSpan=2;
-  dtd.innerHTML='<div style="height:1px;background:var(--border2);margin:10px 0 4px"></div>';
-  dtr.appendChild(dtd);tbl.appendChild(dtr);
-  const MAT_KEYS_S=CATS.find(c=>c.id==='mat').items.map(i=>i.k);
-  const nmk=ALL_KEYS.filter(k=>!MAT_KEYS_S.includes(k));
-  const autSum=nmk.filter(k=>payType[k]==='aut').reduce((s,k)=>s+(vals[k]||0),0);
-  const efaSum=nmk.filter(k=>payType[k]==='efa').reduce((s,k)=>s+(vals[k]||0),0);
-  const unkSum=nmk.filter(k=>payType[k]==='').reduce((s,k)=>s+(vals[k]||0),0);
-  const matSum=MAT_KEYS_S.reduce((s,k)=>s+(vals[k]||0),0);
-  addRow('tr','Autogiro totalt','<span style="color:var(--green)">−'+fmt(autSum)+'</span>');
-  addRow('tr','E-faktura totalt','<span style="color:var(--yellow)">−'+fmt(efaSum)+'</span>');
-  addRow('tr','Ej kategoriserat','−'+fmt(unkSum));
-  addRow('tr','Mat totalt','<span style="color:#38bdf8">−'+fmt(matSum)+'</span>');
-  addRow('tr','Utgifter (ex. mat)','−'+fmt(totExMat));
-  const kvarColor=kvar<0?'var(--red)':kvar<5000?'var(--yellow)':'var(--green)';
-  addRow('tr','Kvar att disponera','<span style="color:'+kvarColor+'">'+fmt(kvar)+'</span>');
-  addRow('tr','Utgifter inkl. mat','−'+fmt(totInklMat));
-  const kemColor=kvarEfterMat<0?'var(--red)':kvarEfterMat<3000?'var(--yellow)':'var(--green)';
-  addRow('tr','Att disponera efter mat','<span style="color:'+kemColor+'">'+fmt(kvarEfterMat)+'</span>');
+  $('bud_cats').innerHTML=h;
+  const nl=$('newlabel');if(nl)nl.focus();
+  updateBudget();
 }
-
-// ── Pie ─────────────────────────────────────────────────────────────
-function drawPie(catTotals,grand){
-  const canvas=document.getElementById('pie_canvas');
-  const ctx=canvas.getContext('2d');
-  const cx=110,cy=110,R=100,inner=62;
-  ctx.clearRect(0,0,220,220);
-  if(grand<=0){ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fillStyle='#1a2332';ctx.fill();ctx.beginPath();ctx.arc(cx,cy,inner,0,Math.PI*2);ctx.fillStyle='#0d1117';ctx.fill();return}
-  let s=-Math.PI/2;
-  catTotals.forEach(({color,val})=>{if(val<=0)return;const sl=val/grand*Math.PI*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,s,s+sl);ctx.closePath();ctx.fillStyle=color;ctx.fill();s+=sl});
-  ctx.beginPath();ctx.arc(cx,cy,inner,0,Math.PI*2);ctx.fillStyle='#0d1117';ctx.fill();
-  s=-Math.PI/2;
-  catTotals.forEach(({val})=>{if(val<=0)return;const sl=val/grand*Math.PI*2;ctx.beginPath();ctx.moveTo(cx+inner*Math.cos(s),cy+inner*Math.sin(s));ctx.lineTo(cx+R*Math.cos(s),cy+R*Math.sin(s));ctx.strokeStyle='#0d1117';ctx.lineWidth=1.5;ctx.stroke();s+=sl});
+function arc(cx,cy,R,a0,a1){
+  if(a1-a0>=0.9999)a1=a0+0.9999;
+  const p=a=>[cx+R*Math.cos(a*2*Math.PI-Math.PI/2),cy+R*Math.sin(a*2*Math.PI-Math.PI/2)];
+  const [x0,y0]=p(a0),[x1,y1]=p(a1);
+  return `M${cx},${cy} L${x0},${y0} A${R},${R} 0 ${a1-a0>0.5?1:0} 1 ${x1},${y1} Z`;
 }
-
-// ── Calc ─────────────────────────────────────────────────────────────
-let cNetto=0,saveTimer=null,specOpen=false;
-
-function calcLon(){
-  const g=gv('grundlon'),bp=gv('bonus_pct'),semDagar=gv('semester_dagar');
-  const semErs=g*0.008*semDagar;
-  const bv=(g/1400)*gv('b_vardag'),bh=(g/700)*gv('b_helg'),bsh=(g/350)*gv('b_storhelg');
-  const ov=(g/95)*gv('ot_vardag'),ok=(g/85)*gv('ot_kvall'),oh=(g/70)*gv('ot_helg'),os=(g/48)*gv('ot_storhelg');
-  const rk=document.getElementById('rikskort').checked;
-  const rka=rk?RKA:0,rkf=rk?RKF:0;
-  const mk=g+bv+bh+bsh+ov+ok+oh+os+semErs,mb=mk+rkf,arm=mb*12;
-  const skm_ar=arsskatt(arm),skm=skm_ar/12;
-  const jsam=jsa(arm)/12,komm=arm*KOMMUNAL/12,stat=arm>BPT?(arm-BPT)*STATLIG/12:0;
-  const bonus=g*12*(bp/100);
-  let skb=0,brate=0;
-  if(bonus>0){skb=arsskatt(arm+bonus)-skm_ar;brate=skb/bonus*100}
-  const brutto=mk+bonus,tsk=skm+skb,netto=brutto-tsk-rka;
-  cNetto=netto;
-  const eff=brutto>0?tsk/(mb+bonus)*100:0;
-  document.getElementById('res_brutto').textContent=fmt(brutto);
-  document.getElementById('res_skatt').textContent=fmt(tsk);
-  document.getElementById('res_skattsats').textContent=eff.toFixed(1)+'% effektiv skattesats';
-  document.getElementById('res_netto').textContent=fmt(netto);
-  document.getElementById('b_grundlon').textContent=fmt(g);
-  const opt=(id,v)=>document.getElementById(id).textContent=v>0?fmt(v):'—';
-  opt('b_bv',bv);opt('b_bh',bh);opt('b_bsh',bsh);opt('b_otv',ov);opt('b_otk',ok);opt('b_oth',oh);opt('b_ots',os);
-  // semester row — show/hide
-  const semRow=document.getElementById('sem_row');
-  if(semRow)semRow.style.display=semErs>0?'':'none';
-  const semEl=document.getElementById('b_sem');
-  if(semEl)semEl.textContent=semErs>0?fmt(semErs):'—';
-  document.getElementById('b_rk_avdrag').textContent=rk?'−'+fmt(rka):'—';
-  document.getElementById('b_manad_brutto').textContent=fmt(mk);
-  document.getElementById('b_rk_forman').textContent=rk?'+'+fmt(rkf):'—';
-  document.getElementById('b_kommunskatt').textContent='−'+fmt(komm);
-  document.getElementById('b_statskatt').textContent=stat>0?'−'+fmt(stat):'—';
-  document.getElementById('b_statlbl').textContent=stat>0?'Statlig skatt 20 %':'Statlig skatt (under brytpunkt)';
-  document.getElementById('b_jsa').textContent='+'+fmt(jsam);
-  const sb=bonus>0;
-  ['bb1','bb2','bb3'].forEach(id=>document.getElementById(id).style.display=sb?'':'none');
-  if(sb){document.getElementById('b_bonus_belopp').textContent=fmt(bonus);document.getElementById('b_bonus_skatt').textContent='−'+fmt(skb);document.getElementById('b_bonus_rate').textContent=brate.toFixed(1)+'%'}
-  document.getElementById('b_netto_lon').textContent=fmt(netto);
-  document.getElementById('rk_avdrag_row').style.display=rk?'':'none';
-  document.getElementById('rk_forman_row').style.display=rk?'':'none';
-  calcBudget();
-}
-
-function calcBudget(){
-  const n=cNetto;const vals={};
-  ALL_ITEMS.forEach(i=>{vals[i.k]=gv('e_'+i.k)});
-  const MAT_KEYS=CATS.find(c=>c.id==='mat').items.map(i=>i.k);
-  const matSum=MAT_KEYS.reduce((s,k)=>s+(vals[k]||0),0);
-  const totExMat=ALL_ITEMS.filter(i=>!MAT_KEYS.includes(i.k)).reduce((s,i)=>s+(vals[i.k]||0),0);
-  const totInklMat=totExMat+matSum;
-  const kvar=n-totExMat;
-  const kvarEfterMat=n-totInklMat;
-  const pct=n>0?Math.min(totExMat/n*100,100):0;
-
-  document.getElementById('bud_netto_in').textContent=fmt(n);
-  document.getElementById('bud_utgifter').textContent=fmt(totExMat);
-  document.getElementById('bud_utgifter_sub').textContent='exkl. mat';
-  document.getElementById('bud_kvar').textContent=fmt(kvar);
-  document.getElementById('bud_kvar_pct').textContent=(n>0?(kvar/n*100).toFixed(1):'0')+'% av netto';
-  const card=document.getElementById('bud_kvar_card');
-  card.className='metric'+(kvar<0?' bad':kvar<5000?' warn':' good');
-  const bar=document.getElementById('bud_bar');
-  bar.style.width=pct+'%';
-  bar.style.background=pct>90?'var(--red)':pct>70?'var(--yellow)':'var(--green)';
-  document.getElementById('bud_bar_label').textContent=Math.round(pct)+'% av netto går till utgifter (ex. mat)';
-
-  document.getElementById('bud_tot_inkl_mat').textContent=fmt(totInklMat);
-  document.getElementById('bud_kvar_mat').textContent=fmt(kvarEfterMat);
-  document.getElementById('bud_kvar_mat_pct').textContent=(n>0?(kvarEfterMat/n*100).toFixed(1):'0')+'% av netto';
-  const matCard=document.getElementById('bud_kvar_mat_card');
-  matCard.className='metric'+(kvarEfterMat<0?' bad':kvarEfterMat<3000?' warn':' good');
-
-  const nonMatKeys=ALL_KEYS.filter(k=>!MAT_KEYS.includes(k));
-  const autSum=nonMatKeys.filter(k=>payType[k]==='aut').reduce((s,k)=>s+(vals[k]||0),0);
-  const efaSum=nonMatKeys.filter(k=>payType[k]==='efa').reduce((s,k)=>s+(vals[k]||0),0);
-  const unkSum=nonMatKeys.filter(k=>payType[k]==='').reduce((s,k)=>s+(vals[k]||0),0);
-  document.getElementById('sum_aut').textContent=fmt(autSum);
-  document.getElementById('sum_efa').textContent=fmt(efaSum);
-  document.getElementById('sum_unk').textContent=fmt(unkSum);
-  document.getElementById('sum_mat').textContent=fmt(matSum);
-  buildSpecTable(vals,n,totExMat,totInklMat,kvar,kvarEfterMat);
-  if(specOpen){const body=document.getElementById('spec_body');body.style.maxHeight=body.scrollHeight+'px'}
-  const catTotals=CATS.map(c=>({label:c.label,color:c.color,val:c.items.reduce((s,i)=>s+(vals[i.k]||0),0)}));
-  document.getElementById('pie_total').textContent=fmt(totInklMat);
-  drawPie(catTotals,totInklMat);
-  const leg=document.getElementById('pie_legend');leg.innerHTML='';
-  catTotals.forEach(({label,color,val})=>{
-    if(val<=0)return;
-    const pct=totInklMat>0?(val/totInklMat*100).toFixed(1):'0';
-    const item=document.createElement('div');item.className='legend-item';
-    item.innerHTML=`<span class="legend-dot" style="background:${color}"></span><span>${label}</span><span class="legend-pct">${pct}%</span>`;
-    leg.appendChild(item);
+function updateBudget(){
+  const r=cur(),c=calc(r);
+  const usedPct=c.netto>0?Math.min(c.exMat/c.netto*100,100):0;
+  const col=usedPct>90?'var(--red)':usedPct>70?'var(--yellow)':'var(--green)';
+  const kc=v=>v<0?'bad':v<5000?'warn':'good';
+  const pc=(l,v,color)=>`<div class="paychip" style="border-color:${color}55;background:${color}14"><div class="pl" style="color:${color}">${l}</div><div class="pv" style="color:${color}">${fmt(v)}</div></div>`;
+  $('bud_over').innerHTML=`
+    <div class="g3"><div class="metric"><div class="ml">Nettolön</div><div class="mv good">${fmt(c.netto)}</div><div class="ms">från lönekalkyl</div></div>
+    <div class="metric"><div class="ml">Utgifter ex. mat</div><div class="mv">${fmt(c.exMat)}</div><div class="ms">fasta kostnader</div></div>
+    <div class="metric"><div class="ml">Disponibelt</div><div class="mv ${kc(c.kvar)}">${fmt(c.kvar)}</div><div class="ms">${pct(c.kvar,c.netto)} av netto</div></div></div>
+    <div class="bar-track"><div class="bar-fill" style="width:${usedPct}%;background:${col}"></div></div>
+    <div class="small">${Math.round(usedPct)} % av netto till fasta utgifter</div>
+    <div class="g2" style="margin-top:10px">
+    <div class="metric"><div class="ml">Totalt inkl. mat</div><div class="mv">${fmt(c.inkl)}</div><div class="ms">alla poster</div></div>
+    <div class="metric"><div class="ml">Kvar efter mat</div><div class="mv ${c.kvarMat<0?'bad':c.kvarMat<3000?'warn':'good'}">${fmt(c.kvarMat)}</div><div class="ms">${pct(c.kvarMat,c.netto)} av netto</div></div></div>
+    <div class="divider"></div>
+    <div class="small">BETALNINGSSÄTT (exkl. mat — dessa summerar till utgifter ex. mat ovan)</div>
+    <div class="paychips">${pc('AUTOGIRO',c.aut,'#00d97e')}${pc('E-FAKTURA',c.efa,'#f0b429')}${pc('OMÄRKT',c.unk,'#7a8fa8')}</div>`;
+  CATS.forEach(cat=>{
+    const v=sum(r.entries.filter(e=>e.categoryId===cat.id),e=>e.amount);
+    const a=$('sum_'+cat.id),b=$('sump_'+cat.id);
+    if(a)a.textContent=fmt(v);if(b)b.textContent=pct(v,c.netto)+' av netto';
   });
+  // Donut
+  const segs=CATS.map(cat=>({cat,v:sum(r.entries.filter(e=>e.categoryId===cat.id),e=>e.amount)}));
+  let acc=0,paths='';
+  if(c.inkl>0)segs.forEach(s=>{if(s.v<=0)return;const f=s.v/c.inkl;paths+=`<path d="${arc(100,100,100,acc,acc+f)}" fill="${s.cat.color}"/>`;acc+=f});
+  else paths='<circle cx="100" cy="100" r="100" fill="#1a2332"/>';
+  $('bud_pie').innerHTML=`<div class="donut"><svg viewBox="0 0 200 200" width="200" height="200">${paths}<circle cx="100" cy="100" r="62" fill="#0d1117"/></svg>
+    <div class="c"><div class="cv">${fmt(c.inkl)}</div><div class="cl">totalt / mån</div></div></div>
+    <div class="legend">${segs.filter(s=>s.v>0).map(s=>`<div class="li"><i style="background:${s.cat.color}"></i><span>${s.cat.label}</span><span>${Math.round(s.v/c.inkl*100)} %</span></div>`).join('')}</div>`;
 }
 
-// ── Persist ──────────────────────────────────────────────────────────
-const SAVE_KEY='lonkalkyl_v12';
-function saveState(){
-  const data={pt:{...payType}};
-  ['grundlon','bonus_pct','rikskort','b_vardag','b_helg','ot_vardag','ot_kvall','ot_helg','ot_storhelg','semester_dagar','b_storhelg'].forEach(id=>{
-    const el=document.getElementById(id);if(!el)return;
-    data[id]=el.type==='checkbox'?el.checked:el.value;
+// ─── Historik ───
+function barChart(items,opt={}){
+  // items: [{label,stack:[{v,color}]}]
+  const W=640,H=190,L=34,B=22,T=8,iw=W-L-6,ih=H-B-T;
+  const max=Math.max(1,...items.map(i=>sum(i.stack,s=>Math.max(0,s.v))))*1.1;
+  const bw=Math.min(40,iw/items.length*0.6),step=iw/items.length;
+  let g='';
+  for(let k=0;k<=4;k++){const y=T+ih-ih*k/4;
+    g+=`<line x1="${L}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#1e2d42" stroke-width=".6"/><text x="${L-4}" y="${y+3}" text-anchor="end">${Math.round(max*k/4/1000)}k</text>`;}
+  items.forEach((it,i)=>{
+    const x=L+step*i+(step-bw)/2;let y=T+ih;
+    it.stack.forEach(s=>{const h=Math.max(0,s.v)/max*ih;y-=h;g+=`<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${s.color}"/>`});
+    g+=`<text x="${x+bw/2}" y="${H-7}" text-anchor="middle">${it.label}</text>`;
   });
-  ALL_KEYS.forEach(k=>{const el=document.getElementById('e_'+k);if(el)data['e_'+k]=el.value});
-  try{
-    localStorage.setItem(SAVE_KEY,JSON.stringify(data));
-    const dot=document.getElementById('save_dot'),st=document.getElementById('save_status');
-    dot.classList.add('saved');st.textContent='Sparat';
-    clearTimeout(saveTimer);
-    saveTimer=setTimeout(()=>{dot.classList.remove('saved');st.textContent='Autospar aktivt';},2000);
-  }catch(e){}
+  if(opt.avg!=null){const y=T+ih-opt.avg/max*ih;
+    g+=`<line x1="${L}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#7a8fa8" stroke-dasharray="4 3" stroke-width="1"/>`;}
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
 }
-function loadState(){
-  try{
-    const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
-    const data=JSON.parse(raw);
-    ['grundlon','bonus_pct','rikskort','b_vardag','b_helg','ot_vardag','ot_kvall','ot_helg','ot_storhelg','semester_dagar','b_storhelg'].forEach(id=>{
-      const el=document.getElementById(id);if(!el||!(id in data))return;
-      if(el.type==='checkbox')el.checked=data[id];else el.value=data[id];
-    });
-    ALL_KEYS.forEach(k=>{const el=document.getElementById('e_'+k);if(el&&('e_'+k) in data)el.value=data['e_'+k]});
-    if(data.pt){
-      Object.keys(data.pt).forEach(k=>{
-        if(!(k in payType))return;
-        const pt=data.pt[k];payType[k]=pt;
-        if(pt==='aut'||pt==='efa'){
-          const other=pt==='aut'?'efa':'aut';
-          const btn=document.getElementById('pbtn_'+k+'_'+pt);
-          if(btn)btn.className='pay-btn '+pt+' active';
-        }
-      });
-    }
-    document.getElementById('save_status').textContent='Autospar aktivt';
-    return true;
-  }catch(e){return false}
+function renderHist(){
+  const ms=Object.values(S.months).sort((a,b)=>a.id<b.id?-1:1);
+  if(ms.length<2){$('hist_body').innerHTML='<div class="card" style="text-align:center;color:var(--text2);font-size:13px;padding:2rem">Navigera mellan månader för att bygga upp historik.</div>';return}
+  const cs=ms.map(calc),n=ms.length;
+  const avgN=sum(cs,c=>c.netto)/n,avgU=sum(cs,c=>c.inkl)/n,avgK=sum(cs,c=>c.kvarMat)/n;
+  const sc=m=>status(m).c.replace('var(--green)','#00d97e').replace('var(--accent)','#3b9eff').replace('var(--yellow)','#f0b429');
+  let h=`<div class="card"><p class="card-title">Snitt per månad (${n} månader)</p><div class="g3">
+    <div class="metric"><div class="ml">Snitt netto</div><div class="mv good">${fmt(avgN)}</div></div>
+    <div class="metric"><div class="ml">Snitt utgifter</div><div class="mv warn">${fmt(avgU)}</div></div>
+    <div class="metric"><div class="ml">Snitt kvar</div><div class="mv ${avgK<0?'bad':'good'}">${fmt(avgK)}</div><div class="ms">snitt av månadernas kvar</div></div></div></div>`;
+  h+=`<div class="card"><p class="card-title">Nettolön per månad</p>${barChart(ms.map((m,i)=>({label:shortLabel(m),stack:[{v:cs[i].netto,color:sc(m)}]})),{avg:avgN})}
+    <div class="lg"><span><i style="background:#00d97e"></i>Faktisk</span><span><i style="background:#3b9eff"></i>Aktuell</span><span><i style="background:#f0b429"></i>Planerad</span><span><i style="background:#7a8fa8"></i>Snitt</span></div></div>`;
+  h+=`<div class="card"><p class="card-title">Utgifter per månad</p>${barChart(ms.map((m,i)=>({label:shortLabel(m),stack:[{v:cs[i].exMat,color:'#3b9eff'},{v:cs[i].matT,color:'#38bdf8'}]})))}
+    <div class="lg"><span><i style="background:#3b9eff"></i>Fasta</span><span><i style="background:#38bdf8"></i>Mat</span></div></div>`;
+  h+=`<div class="card"><p class="card-title">Alla månader</p>`+ms.map((m,i)=>[m,cs[i]]).reverse().map(([m,c])=>{
+    const s=status(m);
+    return `<div class="mrow"><div><span style="font-size:13px;font-weight:500">${monthLabel(m)}</span>
+      <span class="badge" style="color:${s.c};background:rgba(255,255,255,.06)">${s.t.replace(' månad','')}</span>
+      <div class="small">Grundlön ${fmt(m.grundlon)} · ${m.entries.length} poster</div></div>
+      <div style="text-align:right"><div class="good" style="font-size:14px;font-weight:600">${fmt(c.netto)}</div>
+      <div class="small">Utgifter −${fmt(c.inkl)}</div>
+      <div style="font-size:11px;color:${c.kvarMat<0?'var(--red)':'var(--text2)'}">Kvar: ${fmt(c.kvarMat)}</div></div></div>`}).join('')+'</div>';
+  $('hist_body').innerHTML=h;
 }
 
-function toggleSpec(){
-  specOpen=!specOpen;
-  const body=document.getElementById('spec_body');
-  const hdr=document.getElementById('spec_toggle');
-  if(specOpen){body.style.maxHeight=body.scrollHeight+'px';hdr.classList.add('open')}
-  else{body.style.maxHeight='0';hdr.classList.remove('open')}
+// ─── Navigation & flikar ───
+function renderAll(){
+  renderHeader();fillSalaryInputs();updateSalary();renderCats();
+  if(S.tab==='hist')renderHist();
+}
+function goMonth(d){
+  let [y,m]=parseId(S.sel);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}
+  const id=mid(y,m);ensure(id);S.sel=id;S.addingIn=null;save();renderAll();
 }
 function showTab(t){
-  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
-  document.querySelectorAll('.pane').forEach(el=>el.classList.remove('active'));
-  document.querySelector('[onclick="showTab(\''+t+'\')"]').classList.add('active');
-  document.getElementById('pane-'+t).classList.add('active');
+  S.tab=t;
+  document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('active',e.dataset.tab===t));
+  document.querySelectorAll('.pane').forEach(e=>e.classList.toggle('active',e.id==='pane-'+t));
+  if(t==='hist')renderHist();
 }
-function setPreset(){document.getElementById('b_vardag').value=67;document.getElementById('b_helg').value=61;calcLon();saveState()}
 
-buildBudgetCards();
-// Attach listeners to all static inputs in the lon pane
-['grundlon','bonus_pct','rikskort','b_vardag','b_helg','ot_vardag','ot_kvall','ot_helg','ot_storhelg','semester_dagar','b_storhelg'].forEach(id=>{
-  const el=document.getElementById(id);
-  if(!el)return;
-  el.addEventListener(el.type==='checkbox'?'change':'input',()=>{calcLon();saveState()});
+// ─── Events ───
+$('prev').onclick=()=>goMonth(-1);
+$('next').onclick=()=>goMonth(1);
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('preset').onclick=()=>{const r=cur();r.beredskapVardag=67;r.beredskapHelg=61;save();fillSalaryInputs();updateSalary();updateBudget()};
+$('rikskort').onchange=e=>{cur().rikskortActive=e.target.checked;save();updateSalary();updateBudget()};
+
+document.addEventListener('input',e=>{
+  const t=e.target,r=cur();
+  if(t.dataset.k){r[t.dataset.k]=parseNum(t.value);save();updateSalary();updateBudget()}
+  else if(t.dataset.eid){const en=r.entries.find(x=>x.id===t.dataset.eid);if(en){en.amount=parseNum(t.value);save();updateBudget()}}
 });
-loadState();
-calcLon();
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='newlabel')document.querySelector('[data-act=addok]').click();
+  if(e.key==='Escape'&&e.target.id==='newlabel')document.querySelector('[data-act=addno]').click();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const r=cur(),a=b.dataset.act;
+  if(a==='aut'||a==='efa'){const en=r.entries.find(x=>x.id===b.dataset.id);if(en){en.paymentType=en.paymentType===a?'':a;save();renderCats()}}
+  else if(a==='del'){r.entries=r.entries.filter(x=>x.id!==b.dataset.id);save();renderCats()}
+  else if(a==='add'){S.addingIn=b.dataset.cat;renderCats()}
+  else if(a==='addno'){S.addingIn=null;renderCats()}
+  else if(a==='addok'){
+    const v=($('newlabel').value||'').trim();
+    if(v)r.entries.push({id:uid(),categoryId:b.dataset.cat,label:v,amount:0,paymentType:''});
+    S.addingIn=null;save();renderCats();
+  }
+});
+
+load();renderAll();
 </script>
 </body>
 </html>
